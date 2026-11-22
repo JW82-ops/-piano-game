@@ -33,4 +33,4 @@
 
 ## 크레딧
 - 피아노 소리: Salamander Grand Piano (Alexander Holm, CC-BY 3.0)
-- 캐릭터·멘토 이미지: Higgsfield로 제작
+- 캐릭터·멘토 이미지: Higgsfield로 제작 (지아·은별·엄마·아빠는 「우리들의 아이스크림 가게」 캐릭터)
