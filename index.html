@@ -279,6 +279,13 @@ button{font-family:inherit;cursor:pointer;border:0}
 .libcard .cp2{font-size:12px;font-weight:700;color:#9a7a4a}
 .libcard .rec{margin-left:auto;text-align:right;font-weight:900;font-size:14px;white-space:nowrap}
 .stage .bs{text-align:center;font-size:12px;font-weight:800;opacity:.9}
+
+.cchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}
+.cchips .clbl{font-weight:900;font-size:14px;opacity:.85;margin-right:4px}
+.cchip{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:inherit;font:800 14px inherit;cursor:pointer}
+.cchip small{font-size:11px;opacity:.75;background:rgba(0,0,0,.2);border-radius:8px;padding:1px 6px}
+.cchip.on{background:#fff3d8;color:#4a2a00;border-color:#ffcf5a}
+.cchip .av-c{flex:none}
 </style>
 </head>
 <body>
@@ -335,7 +342,7 @@ button{font-family:inherit;cursor:pointer;border:0}
  <div class="season"><h3>📂 내 곡</h3><small>MIDI 파일을 불러오면 새 레슨이 생겨요</small></div>
  <div class="stages" id="stageList3"></div>
  <input type="file" id="midiFile" accept=".mid,.midi,audio/midi,audio/x-midi" style="display:none">
- <div class="coupons"><h3>🎟️ 쿠폰함 <small style="font-weight:600;opacity:.75;font-size:14px">— 연주회 별 3개면 진짜 쿠폰이 생겨요! 아빠·엄마에게 보여주세요</small></h3><div class="cpl" id="cpList"></div></div>
+ <div class="coupons"><h3>🎟️ 쿠폰함 <small style="font-weight:600;opacity:.75;font-size:14px">— 🔥 어려움 난이도에서 등급을 받으면 진짜 쿠폰! A 🍬 · S 🍕 · S+ 🌟 (곡마다 등급별로 한 번씩)</small></h3><div class="cpl" id="cpList"></div></div>
 </section>
 
 <!-- GENERIC PAGE (shop / collection / ranking / report / playground / quiz) -->
@@ -441,7 +448,7 @@ const pFace=pid=>pid==='jian'?JIAN_FACE:'data:image/webp;base64,'+PEOPLE[pid][1]
 const PMAP=Object.fromEntries(PROF.map(p=>[p.id,p]));
 function newProfile(id){return{stars:{},best:{},coupons:[],seen:{},unlockAll:false,diff:id==='jia'?'baby':'easy',coins:0,
  owned:['kb_classic','nt_basic','acc_none','st_red'],equip:{kb:'kb_classic',nt:'nt_basic',acc:'acc_none',st:'st_red'},
- cards:{},album:{},log:{},mis:null,misDone:0,streakClaim:{},mini:{echo:0,read:0,quizRight:0},scores:{}}}
+ cards:{},album:{},log:{},mis:null,misDone:0,streakClaim:{},mini:{echo:0,read:0,quizRight:0},scores:{},cpTier:{}}}
 const SAVE_KEY='jianPiano.v2';
 let SAVE={set:{useOut:true,gameSound:false,names:true,metro:false,view:'fall'},cur:'jian',profiles:{},custom:[]};
 try{const s=localStorage.getItem(SAVE_KEY);
@@ -451,6 +458,7 @@ try{const s=localStorage.getItem(SAVE_KEY);
   SAVE.profiles.jian=p;}}}catch(e){}
 SAVE.set=Object.assign({useOut:true,gameSound:false,names:true,metro:false,view:'fall'},SAVE.set||{});
 if(!PMAP[SAVE.cur])SAVE.cur='jian';
+if(SAVE.cpv!==2){for(const k in SAVE.profiles){SAVE.profiles[k].coupons=[];SAVE.profiles[k].cpTier={};}SAVE.cpv=2;try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}}
 function P(){let p=SAVE.profiles[SAVE.cur];if(!p){p=SAVE.profiles[SAVE.cur]=newProfile(SAVE.cur);}
  const d=newProfile(SAVE.cur);for(const k in d)if(p[k]==null)p[k]=d[k];return p;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}}
@@ -1411,8 +1419,8 @@ function renderMap(){const p=P();renderDiff();renderMissions();
  $$('.stage[data-s]').forEach(el=>el.onclick=e=>{if(e.target.dataset.del)return;const id=el.dataset.s;if(!unlocked(id)){chime();toast('🔒 앞 스테이지에서 별 1개를 받으면 열려요');return;}ensureAudio();startStage(id);});
  $$('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.del;ask(`「${esc(SONGS[id].title)}」을(를) 지울까요?`,'지우기',()=>{SAVE.custom=SAVE.custom.filter(c=>c.id!==id);delete CST[id];delete SONGS[id];save();renderMap();},'취소');});
  $('#bAddMidi').onclick=()=>$('#midiFile').click();
- $('#cpList').innerHTML=p.coupons.length?p.coupons.map((c,i)=>`<div class="cp${c.used?' used':''}">${c.e} ${c.n}<small style="font-weight:600;opacity:.7">${c.date}</small>${c.used?'':`<button data-c="${i}">아빠 확인 ✓</button>`}</div>`).join('')
-  :'<span style="opacity:.7">아직 쿠폰이 없어요. 연주회에서 별 3개에 도전!</span>';
+ $('#cpList').innerHTML=p.coupons.length?p.coupons.map((c,i)=>`<div class="cp${c.used?' used':''}">${c.e} ${c.n}${c.g?` <span style="font-size:12px;opacity:.75">${c.g}</span>`:''}<small style="font-weight:600;opacity:.7">${c.song?esc(c.song)+' · ':''}${c.date}</small>${c.used?'':`<button data-c="${i}">아빠 확인 ✓</button>`}</div>`).join('')
+  :'<span style="opacity:.7">아직 쿠폰이 없어요. 🔥 어려움 난이도 연주회에서 A등급 이상에 도전!</span>';
  $$('[data-c]').forEach(b=>b.onclick=()=>{ask('쿠폰을 사용 완료로 표시할까요?<br><small>(아빠·엄마만 눌러주세요)</small>','사용 완료',()=>{P().coupons[+b.dataset.c].used=true;save();renderMap();},'취소');});
  renderMidi();}
 $('#midiFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -1515,14 +1523,19 @@ function runConcert(sp){const id=LS.id,S=SONGS[id],duet=LS.cHands==='duet';
 const DONE_BTNS=id=>({again:()=>panelConcert(),lesson:()=>{$('#aud').classList.remove('on');LS.seg=0;panelSegment();requestAnimationFrame(layout);},
  lib:()=>{closePanel();stopRun();$('#aud').classList.remove('on');openLibrary();},
  map:()=>{closePanel();stopRun();const s=ST(id),key='out_'+id;if((P().stars[id]||0)>=1&&!P().seen[key]&&s.outro&&s.outro.length){P().seen[key]=1;if(id==='beethoven')P().seen.final=1;if(id==='tchaikovsky')P().seen.final2=1;save();showStory(id,s.outro,()=>show('map'));}else show('map');}});
+const CP_TIER={A:1,S:2,'S+':3};
+function cpPrize(t,s){return t===3?{e:'🌟',n:'소원 쿠폰'}:t===2?(s.coupon||{e:'🍦',n:'아이스크림 쿠폰'}):{e:'🍬',n:'사탕 쿠폰'};}
+function couponFor(id,s,g,sp){const p=P(),t=CP_TIER[g]||0;if(!t||SONGS[id].custom)return '';
+ if(P().diff!=='hard'||sp<1||LS.cHands!=='both')return `<div class="coupon" style="opacity:.85;background:#f6efe2;border-style:dashed">🎟️ ${g}등급! 쿠폰은 <b>🔥 어려움</b> 난이도에서 <b>양손·원래 빠르기</b>로 A등급 이상을 받아야 생겨요.</div>`;
+ const prev=p.cpTier[id]||0;if(t<=prev)return `<div class="coupon" style="opacity:.85;background:#f6efe2;border-style:dashed">🎟️ 이 곡은 이미 ${['','A','S','S+'][prev]}등급 쿠폰을 받았어요. ${prev<3?'더 높은 등급에 도전하면 새 쿠폰!':'최고 등급 쿠폰까지 다 모았어요!'}</div>`;
+ p.cpTier[id]=t;const c=cpPrize(t,s),d=new Date();p.coupons.push({id,g,e:c.e,n:c.n,song:SONGS[id].title,date:(d.getMonth()+1)+'/'+d.getDate(),used:false});
+ return `<div class="coupon">${c.e} ${c.n} 획득! <span style="font-size:13px">(${g}등급)</span><small>아빠·엄마에게 이 화면을 보여주세요! 지도 아래 쿠폰함에도 들어갔어요.</small></div>`;}
 function concertResult(st,sp){const id=LS.id,s=ST(id),acc=accOf(st),p=P();
  const T=D().stars;let stars=acc>=T[0]?3:acc>=T[1]?2:acc>=T[2]?1:0;if(sp<1)stars=Math.min(2,stars);
  const prev=p.stars[id]||0,first=prev===0&&stars>0;p.stars[id]=Math.max(prev,stars);p.best[id]=Math.max(p.best[id]||0,Math.round(acc*100));
  const al=p.album[id];if(!al||stars>al.stars||(stars===al.stars&&acc*100>al.acc))p.album[id]={stars,acc:Math.round(acc*100),date:dayKey(),venue:s.venue};
  let extra='';if(stars>0&&CCARDS[id]&&!p.cards[id]){p.cards[id]=dayKey();extra+=`<div class="coupon" style="border-color:#9fd0ff;background:linear-gradient(135deg,#e8f6ff,#fff6dc)">📚 ${MT(id).name} 카드 획득!<small>도감에서 볼 수 있어요</small></div>`;}
- if(stars===3&&s.coupon&&!p.coupons.some(c=>c.id===id)){const d=new Date();p.coupons.push({id,e:s.coupon.e,n:s.coupon.n,date:(d.getMonth()+1)+'/'+d.getDate(),used:false});
-  extra+=`<div class="coupon">${s.coupon.e} ${s.coupon.n} 획득!<small>아빠·엄마에게 이 화면을 보여주세요! 지도 아래 쿠폰함에도 들어갔어요.</small></div>`;}
- const sc=scoreResult(id,st,sp);extra=sc.html+extra;
+ const sc=scoreResult(id,st,sp);extra=sc.html+extra+couponFor(id,s,sc.g,sp);
  logRun(id,acc);track('concert');track('gradeA',sp<1?0:acc);if(SONGS[id].lib)track('libplay');save();
  const coins=stars*10+(first?50:0)+(sc.rec?10:0);if(coins)setTimeout(()=>addCoins(coins,first?'첫 연주회 성공 보너스!':'연주회'),2600);
  celebrate(sc.g,stars);
@@ -1590,9 +1603,16 @@ let pageBack='map';
 function openPage(title,html,after){show('page');$('#pgTitle').innerHTML=title;$('#pgBody').innerHTML=html;refreshCoins();if(after)after();$('#page').scrollTop=0;}
 $('#pgBack').onclick=()=>show('map');
 $$('[data-go]').forEach(b=>b.onclick=()=>{ensureAudio();({lib:()=>openLibrary(),play:openPlayground,shop:()=>openShop('kb'),col:()=>openCol('comp'),rank:openRank,report:()=>openReport(SAVE.cur)})[b.dataset.go]();});
-let libTab=null;
-function openLibrary(tab){if(tab)libTab=tab;if(!libTab)libTab=SAVE.cur==='jian'?'4':'all';stopMini();stopRun();closePanel();const p=P();
- const ids=LIBIDS().filter(id=>libTab==='all'||(libTab==='rec'?!!p.scores[id]:String(levelOf(id))===libTab));
+let libTab=null,libComp=null;
+const COMP_ORDER=['czerny','bach','haydn','mozart','beethoven','clara','chopin','grieg','dvorak','tchaikovsky','joplin','etc','folk'];
+const COMP_KEYS=[['베토벤','beethoven'],['하이든','haydn'],['모차르트','mozart'],['그리그','grieg'],['바흐','bach'],['쇼팽','chopin'],['클라라','clara'],['조플린','joplin'],['드보르자크','dvorak'],['차이콥스키','tchaikovsky'],['헨델','etc'],['파헬벨','etc']];
+function compOf(id){const S=SONGS[id];if(!S.lib)return id;if(S.real)return S.mentor;const c=S.comp||'';for(const[k,v]of COMP_KEYS)if(c.includes(k))return v;return 'folk';}
+function compChip(k,n){const on=libComp===k;const face=MENTORS[k]?`<span class="av-c" style="width:30px;height:30px">${mentorSVG(k,true)}</span>`:`<span style="font-size:22px">${k==='folk'?'🎵':'🎻'}</span>`;
+ const name=MENTORS[k]?MENTORS[k].name:k==='folk'?'동요·민요·캐럴':'헨델·파헬벨';
+ return `<button data-cmp="${k}" class="cchip${on?' on':''}">${face}<span>${name}</span><small>${n}</small></button>`;}
+function openLibrary(tab,cmp){if(cmp!==undefined){libComp=cmp;if(cmp)libTab='all';}if(tab){libTab=tab;if(cmp===undefined&&tab!=='all')libComp=null;}if(!libTab)libTab=SAVE.cur==='jian'?'4':'all';stopMini();stopRun();closePanel();const p=P();
+ const ids=LIBIDS().filter(id=>(libTab==='all'||(libTab==='rec'?!!p.scores[id]:String(levelOf(id))===libTab))&&(!libComp||compOf(id)===libComp)).sort((a,b)=>libComp?levelOf(a)-levelOf(b):0);
+ const cnt={};LIBIDS().forEach(id=>{const c=compOf(id);cnt[c]=(cnt[c]||0)+1;});
  const played=LIBIDS().filter(id=>p.scores[id]).length,total=LIBIDS().reduce((a,id)=>a+(p.scores[id]?p.scores[id].best:0),0);
  const card=id=>{const S=SONGS[id],r=p.scores[id],lv=levelOf(id),st=STAGES.find(x=>x.id===id);
   return `<div class="libcard" data-id="${id}"><span class="av-c" style="width:54px;height:54px">${mentorSVG(id,true)}</span>
@@ -1601,10 +1621,12 @@ function openLibrary(tab){if(tab)libTab=tab;if(!libTab)libTab=SAVE.cur==='jian'?
    <div class="rec">${r?`${gradeHTML(r.grade)}<div>${r.best.toLocaleString()}점</div>${r.fc?'<div style="color:#e0457c;font-size:12px">🔥 풀콤보</div>':''}`:'<span style="color:#9a7a4a">도전 전</span>'}</div></div>`;};
  openPage('🎼 곡 라이브러리',`<div class="kpis"><div class="kpi"><span>연주한 곡</span><b>${played} / ${LIBIDS().length}</b></div><div class="kpi"><span>총 점수</span><b>${total.toLocaleString()}</b></div>
    <div class="kpi"><span>S등급 이상</span><b>${LIBIDS().filter(id=>p.scores[id]&&/S/.test(p.scores[id].grade)).length}곡</b></div><div class="kpi"><span>난이도</span><b style="font-size:20px">${D().label}</b></div></div>
-  <div class="tabs">${[['all','전체'],['1',LEVELS[1].label],['2',LEVELS[2].label],['3',LEVELS[3].label],['4',LEVELS[4].label],['5',LEVELS[5].label],['rec','🏆 내 기록']].map(([k,t])=>`<button data-t="${k}" class="${k===libTab?'on':''}">${t}</button>`).join('')}</div>
+  <div class="tabs">${[['all','전체'],['1',LEVELS[1].label],['2',LEVELS[2].label],['3',LEVELS[3].label],['4',LEVELS[4].label],['5',LEVELS[5].label],['rec','🏆 내 기록']].map(([k,t])=>`<button data-t="${k}" class="${k===libTab&&!libComp?'on':''}">${t}</button>`).join('')}</div>
+  <div class="cchips"><span class="clbl">👤 작곡가별</span>${COMP_ORDER.filter(k=>cnt[k]).map(k=>compChip(k,cnt[k])).join('')}</div>
+  ${libComp?`<p style="margin:6px 0 10px;font-weight:800">${MENTORS[libComp]?MENTORS[libComp].name+'의 곡':libComp==='folk'?'동요·민요·캐럴':'그 밖의 작곡가'} · ${ids.length}곡 <button class="btn sm ghost" data-cmp="" style="margin-left:8px">✕ 작곡가 선택 해제</button></p>`:''}
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${ids.map(card).join('')||'<p>아직 기록이 없어요. 곡을 골라 연주회에 도전해 보세요!</p>'}</div>
   <p style="opacity:.8;margin-top:16px">곡을 고르면 바로 레슨이 시작돼요. 연주회를 열면 <b>점수</b>와 <b>등급(S+~D)</b>이 나와요. 콤보를 이어가면 점수가 더 많이 올라가고, 풀 콤보·여리게/세게 표현을 지키면 보너스가 있어요!</p>`,
-  ()=>{$$('.tabs [data-t]').forEach(b=>b.onclick=()=>openLibrary(b.dataset.t));$$('.libcard').forEach(c=>c.onclick=()=>{ensureAudio();startStage(c.dataset.id,{lib:true});});});}
+  ()=>{$$('.tabs [data-t]').forEach(b=>b.onclick=()=>openLibrary(b.dataset.t,null));$$('[data-cmp]').forEach(b=>b.onclick=()=>openLibrary(null,b.dataset.cmp===libComp?null:(b.dataset.cmp||null)));$$('.libcard').forEach(c=>c.onclick=()=>{ensureAudio();startStage(c.dataset.id,{lib:true});});});}
 function openPlayground(){stopMini();stopRun();closePanel();const m=P().mini,cards=Object.keys(P().cards).length;
  openPage('🎮 연습 놀이터',`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
   <div class="play-card"><div class="ic">👂</div><h3>청음 따라치기</h3><p>체르니 선생님이 친 멜로디를 듣고 똑같이 쳐요. 한 단계마다 한 음씩 길어져요!</p><span class="pill" style="background:#efe3cc;color:#7a5a2a">🏆 최고 ${m.echo}단계</span><button class="btn pink" data-m="echo">시작하기</button></div>
@@ -1650,7 +1672,7 @@ function trophies(){const p=P(),s=Math.max(streak(),...Object.keys(p.streakClaim
   ['👂','황금 귀','청음 게임 8단계',p.mini.echo>=8],['🎼','악보 박사','음표 퀴즈 한 번에 20개',p.mini.read>=20],
   ['📚','카드 수집가','카드 15장 모으기',Object.keys(p.cards).length>=15],['🎯','미션 마스터','미션 30개 완료',p.misDone>=30]];}
 function openCol(tab){const p=P(),tabs=[['comp','🎼 작곡가 카드'],['sym','🎵 음악 기호 카드'],['album','🖼️ 연주회 앨범'],['trophy','🏆 트로피']];let body='';
- if(tab==='comp')body=`<div class="grid">${STAGES.map(s=>{const c=CCARDS[s.id];return p.cards[s.id]?`<div class="card2"><div class="ph">${mentorSVG(s.id,true)}</div><h4>${MT(s.id).name}</h4><div class="yr">${c.yr}</div><ul>${c.f.map(x=>`<li>${x}</li>`).join('')}</ul></div>`
+ if(tab==='comp')body=`<div class="grid">${STAGES.map(s=>{const c=CCARDS[s.id];return p.cards[s.id]?`<div class="card2"><div class="ph">${mentorSVG(s.id,true)}</div><h4>${MT(s.id).name}</h4><div class="yr">${c.yr}</div><ul>${c.f.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn sm pink" data-lc="${s.id}" style="margin-top:8px">🎼 ${MT(s.id).name}의 곡 보기</button></div>`
   :`<div class="card2 lock"><div style="font-size:48px">❔</div>${MT(s.id).name} 연주회에서<br>별 1개를 받으면 열려요</div>`;}).join('')}</div>`;
  else if(tab==='sym')body=`<div class="grid">${SYMS.map(s=>p.cards['s_'+s.id]?`<div class="card2"><div class="sym">${s.s}</div><h4>${s.n}</h4><div style="font-weight:800;color:#c2477a">${s.m}</div></div>`
   :`<div class="card2 lock" style="min-height:150px"><div style="font-size:40px">❔</div>음악 퀴즈에서<br>맞히면 열려요</div>`).join('')}</div>`;
@@ -1661,7 +1683,7 @@ function openCol(tab){const p=P(),tabs=[['comp','🎼 작곡가 카드'],['sym',
  else body=`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${trophies().map(([e,t,d,ok])=>`<div class="troph${ok?'':' no'}"><div class="tI">${e}</div><div><b>${t}</b><div style="font-size:13px;font-weight:700;color:#9a7a4a">${d}</div></div></div>`).join('')}</div>`;
  const nC=Object.keys(p.cards).length;
  openPage(`📚 도감·앨범 <small style="font-size:15px;opacity:.8">카드 ${nC} / ${STAGES.length+SYMS.length}</small>`,`<div class="tabs">${tabs.map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}</div>${body}`,
-  ()=>$$('.tabs [data-t]').forEach(b=>b.onclick=()=>openCol(b.dataset.t)));}
+  ()=>{$$('.tabs [data-t]').forEach(b=>b.onclick=()=>openCol(b.dataset.t));$$('[data-lc]').forEach(b=>b.onclick=()=>openLibrary(null,b.dataset.lc));});}
 function profStats(pid){const p=SAVE.profiles[pid];if(!p)return null;const cur=SAVE.cur;SAVE.cur=pid;const s=streak();SAVE.cur=cur;
  return{stars:STAGES.reduce((a,x)=>a+(p.stars[x.id]||0),0),coins:p.coins,streak:s,echo:p.mini.echo,read:p.mini.read,best:p.best};}
 function openRank(){const ps=PROF.filter(x=>SAVE.profiles[x.id]).map(x=>({...x,st:profStats(x.id)}));
@@ -1721,7 +1743,9 @@ const GUIDE=[
   <li><b>빠르기</b>를 "아주 느리게"로 바꿔요.</li>
   <li>연주회에서 <b>🎀 왼손은 선생님이</b>를 고르면 오른손만 치면 돼요.</li></ul>`},
  {pic:'⭐🎟️',t:'별과 쿠폰',b:`<ul><li>연주회 정확도에 따라 <b>별 1~3개</b>를 받아요. 별 1개면 다음 선생님이 열려요.</li>
-  <li>별 <b>3개</b>면 진짜 쿠폰! 🍭🍦🍪🍲🍫🍔🍕</li>
+  <li>진짜 쿠폰은 <b>🔥 어려움</b> 난이도에서 <b>양손·원래 빠르기</b>로 연주회를 열어야 받을 수 있어요.</li>
+  <li>등급에 따라 쿠폰이 달라요: <b>A</b> 🍬 사탕 · <b>S</b> 맛있는 간식(선생님마다 달라요) · <b>S+</b> 🌟 소원 쿠폰</li>
+  <li>모든 곡(라이브러리 포함)에서 등급마다 한 번씩! A를 받은 곡도 S·S+를 받으면 새 쿠폰이 또 생겨요.</li>
   <li>쿠폰은 지도 아래 <b>쿠폰함</b>에 있어요. 아빠·엄마에게 보여주세요!</li>
   <li><b>📊 부모님 리포트</b>에서 연습 기록을 볼 수 있어요.</li></ul>`}];
 let gI=0,gFrom='map';
