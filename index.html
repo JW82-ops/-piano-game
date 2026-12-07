@@ -290,6 +290,13 @@ button{font-family:inherit;cursor:pointer;border:0}
 .cbar{height:12px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;margin:6px 0}
 .cbar i{display:block;height:100%;background:linear-gradient(90deg,#ffcf5a,#ff7aa8);border-radius:999px}
 .stage .cbar.sm{height:7px;margin:4px 18px 2px;background:rgba(0,0,0,.25)}
+
+.season{flex-wrap:wrap}
+.sprog{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px}
+.sprog .bar{width:90px;height:8px;border-radius:999px;background:rgba(0,0,0,.3);overflow:hidden}
+.sprog .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffcf5a,#ff7aa8)}
+.sprog.clr{background:rgba(255,207,90,.35)}
+.sprog.lk{background:rgba(0,0,0,.35);opacity:.9}
 </style>
 </head>
 <body>
@@ -337,11 +344,11 @@ button{font-family:inherit;cursor:pointer;border:0}
   <button class="mbtn" data-go="rank"><span>🏆</span>가족 랭킹<small>누가 최고?</small></button>
   <button class="mbtn" data-go="report"><span>📊</span>부모님 리포트<small>연습 기록</small></button>
  </div>
- <div class="season"><h3>🕰️ 시즌 1 · 작곡가 시간여행</h3><small>체르니 · 모차르트 · 바흐 · 베토벤</small></div>
+ <div class="season"><h3>🕰️ 시즌 1 · 작곡가 시간여행</h3><small>체르니 · 모차르트 · 바흐 · 베토벤</small><span class="sprog" id="sp1"></span></div>
  <div class="stages" id="stageList1"></div>
- <div class="season"><h3>🌍 시즌 2 · 세계 음악 여행</h3><small>그리그 · 드보르자크 · 차이콥스키</small></div>
+ <div class="season"><h3>🌍 시즌 2 · 세계 음악 여행</h3><small>그리그 · 드보르자크 · 차이콥스키</small><span class="sprog" id="sp2"></span></div>
  <div class="stages" id="stageList2"></div>
- <div class="season"><h3>🎓 시즌 3 · 마스터 클래스 <span style="font-size:13px;background:#ff7a3a;color:#fff;border-radius:10px;padding:2px 8px;vertical-align:middle">원곡 악보</span></h3><small>하이든 · 클라라 슈만 · 쇼팽 · 스콧 조플린</small></div>
+ <div class="season"><h3>🎓 시즌 3 · 마스터 클래스 <span style="font-size:13px;background:#ff7a3a;color:#fff;border-radius:10px;padding:2px 8px;vertical-align:middle">원곡 악보</span></h3><small>하이든 · 클라라 슈만 · 쇼팽 · 스콧 조플린</small><span class="sprog" id="sp3"></span></div>
  <div class="stages" id="stageListM"></div>
  <div class="season"><h3>📂 내 곡</h3><small>MIDI 파일을 불러오면 새 레슨이 생겨요</small></div>
  <div class="stages" id="stageList3"></div>
@@ -1046,6 +1053,11 @@ for(const r of RLIB2){const id='lib_'+r.id;SONGS[id]=realSong(r.id,r);SONGS[id].
   bg:'radial-gradient(circle at 50% 12%,#ffe2b0 0,transparent 10%),linear-gradient(#2a1030,#6a2040 60%,#2a0f1a)',card:LEVELS[r.level].card,intro:[],outro:[]};
  LIB.push({id:r.id,title:r.title,comp:r.comp,level:r.level,m:r.m,real:true});}
 
+/* ---------- seasons ---------- */
+const SEASON_NAME={1:'시즌 1',2:'시즌 2',3:'시즌 3'};
+const seasonStages=n=>STAGES.filter(s=>s.season===n&&!s.custom);
+function seasonProg(n){let done=0,tot=0,stars=0,cleared=0;const ss=seasonStages(n);for(const s of ss){const M=mastery(s.id);done+=M.done;tot+=M.n;stars+=M.stars;if(M.done>=M.n)cleared++;}return{done,tot,stars,max:ss.length*3,cleared,courses:ss.length,clear:done>=tot};}
+function seasonOpen(n){const p=P();if(n<=1||p.unlockAll)return true;if(seasonStages(n).some(s=>(p.stars[s.id]||0)>=1))return true;return seasonProg(n-1).clear;}
 /* ---------- composer courses & mastery ---------- */
 function courseIds(cid){const ids=LIBIDS().filter(id=>id!==cid&&compOf(id)===cid).sort((a,b)=>levelOf(a)-levelOf(b));return[cid,...ids];}
 function mastery(cid){const p=P(),ids=courseIds(cid),n=ids.length;
@@ -1062,7 +1074,7 @@ function openCourse(cid){stopMini();stopRun();closePanel();const p=P(),M=mastery
   `<div class="kpis"><div class="kpi"><span>통과한 곡</span><b>${M.done} / ${M.n}</b></div><div class="kpi"><span>A등급 이상</span><b>${M.gA}곡</b></div>
    <div class="kpi"><span>S등급 이상</span><b>${M.gS}곡</b></div><div class="kpi"><span>마스터 별</span><b>${'★'.repeat(M.stars)}<span style="opacity:.3">${'★'.repeat(3-M.stars)}</span></b></div></div>
   <div class="cbar"><i style="width:${Math.round(M.done/M.n*100)}%"></i></div>
-  <p style="margin:8px 0 14px;font-weight:700;opacity:.9">✅ 코스의 <b>모든 곡</b>을 연주회에서 통과(별 1개 이상)해야 ${next?`<b>${MT(next.id).name}</b> 선생님이 열려요`:'코스 완료!'} · 모두 A등급 이상이면 ★★ · 모두 S등급 이상이면 ★★★</p>
+  <p style="margin:8px 0 14px;font-weight:700;opacity:.9">✅ 곡마다 연주회에서 별 1개 이상이면 통과! ${SEASON_NAME[s.season]}의 <b>모든 코스</b>를 마치면 ${SEASON_NAME[s.season+1]?`<b>${SEASON_NAME[s.season+1]}</b>가 열려요`:'모든 시즌 완료!'} · 모두 A등급 이상이면 ★★ · 모두 S등급 이상이면 ★★★</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${M.ids.map(row).join('')}</div>`,
   ()=>{$$('[data-c]').forEach(c=>c.onclick=()=>{ensureAudio();const id=c.dataset.c;if(id===cid)startStage(id,{course:cid});else startStage(id,{lib:true,course:cid});});});}
 /* ---------- audio ---------- */
@@ -1435,7 +1447,7 @@ addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k in KMAP)noteOff(kb
 /* ---------- screens ---------- */
 function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='play')requestAnimationFrame(layout);if(id==='map')renderMap();if(id==='title')renderTitle();}
 const S1=()=>STAGES.filter(s=>s.season===1),S2=()=>STAGES.filter(s=>s.season===2);
-function unlocked(id){const i=STAGES.findIndex(s=>s.id===id);if(i<0)return true;const p=P();if(i===0||p.unlockAll||(p.stars[id]||0)>=1)return true;const M=mastery(STAGES[i-1].id);return M.done>=M.n;}
+function unlocked(id){const s=STAGES.find(x=>x.id===id);if(!s||s.custom)return true;return seasonOpen(s.season);}
 function renderTitle(){$('#tHero').innerHTML=heroHTML(SAVE.cur);
  $('#tWho').innerHTML=PROF.map(p=>`<button class="who-chip${p.id===SAVE.cur?' on':''}" data-p="${p.id}">${avatar(p.id,34)}${p.name}</button>`).join('');
  $$('#tWho [data-p]').forEach(b=>b.onclick=()=>{SAVE.cur=b.dataset.p;P();save();renderTitle();chime();});}
@@ -1458,12 +1470,16 @@ function renderMissions(){const M=missions(),s=streak();
 function renderMap(){const p=P();renderDiff();renderMissions();
  $('#mWho').innerHTML=avatar(SAVE.cur,32)+pname()+' ▾';$('#mTitle').textContent=`${nmI()}의 음악 여행 지도`;
  const tot=STAGES.reduce((a,s)=>a+mastery(s.id).stars,0);$('#mStars').textContent=`⭐ ${tot} / ${STAGES.length*3}`+(p.seen.final2?' 🏆':'');refreshCoins();
+ for(const n of[1,2,3]){const g=seasonProg(n),op=seasonOpen(n),el=$('#sp'+n);if(!el)continue;
+  el.className='sprog'+(op?(g.clear?' clr':''):' lk');
+  el.innerHTML=op?`<span class="bar"><i style="width:${Math.round(g.done/g.tot*100)}%"></i></span>${g.clear?'🎉 클리어!':`${g.done}/${g.tot}곡 통과`} · 코스 ${g.cleared}/${g.courses} · ⭐ ${g.stars}/${g.max}`
+   :`🔒 ${SEASON_NAME[n-1]}의 모든 코스를 마치면 열려요 (남은 곡 ${seasonProg(n-1).tot-seasonProg(n-1).done}개)`;}
  $('#stageList1').innerHTML=S1().map((s,i)=>stageCard(s,i)).join('');
  $('#stageList2').innerHTML=S2().map((s,i)=>stageCard(s,i+4)).join('');
  $('#stageListM').innerHTML=S3().map((s,i)=>stageCard(s,i+7)).join('');
  const lc=$('#libCount');if(lc)lc.textContent=LIBIDS().length+'곡';
  $('#stageList3').innerHTML=Object.values(CST).map(s=>stageCard(s,0)).join('')+`<div class="stage add" id="bAddMidi">＋<br>MIDI 파일 불러오기<small style="display:block;font-size:13px;opacity:.75;margin-top:6px">학원에서 배우는 곡 파일(.mid)을 넣어보세요</small></div>`;
- $$('.stage[data-s]').forEach(el=>el.onclick=e=>{if(e.target.dataset.del)return;const id=el.dataset.s;if(!unlocked(id)){chime();const i=STAGES.findIndex(x=>x.id===id);toast(`🔒 ${MT(STAGES[i-1].id).name} 코스의 모든 곡을 통과하면 열려요`);return;}ensureAudio();if(CST[id])startStage(id);else openCourse(id);});
+ $$('.stage[data-s]').forEach(el=>el.onclick=e=>{if(e.target.dataset.del)return;const id=el.dataset.s;if(!unlocked(id)){chime();const n=STAGES.find(x=>x.id===id).season;toast(`🔒 ${SEASON_NAME[n-1]}의 모든 코스를 마치면 ${SEASON_NAME[n]}가 열려요`);return;}ensureAudio();if(CST[id])startStage(id);else openCourse(id);});
  $$('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.del;ask(`「${esc(SONGS[id].title)}」을(를) 지울까요?`,'지우기',()=>{SAVE.custom=SAVE.custom.filter(c=>c.id!==id);delete CST[id];delete SONGS[id];save();renderMap();},'취소');});
  $('#bAddMidi').onclick=()=>$('#midiFile').click();
  $('#cpList').innerHTML=p.coupons.length?p.coupons.map((c,i)=>`<div class="cp${c.used?' used':''}">${c.e} ${c.n}${c.g?` <span style="font-size:12px;opacity:.75">${c.g}</span>`:''}<small style="font-weight:600;opacity:.7">${c.song?esc(c.song)+' · ':''}${c.date}</small>${c.used?'':`<button data-c="${i}">아빠 확인 ✓</button>`}</div>`).join('')
@@ -1579,14 +1595,16 @@ function couponFor(id,s,g,sp){const p=P(),t=CP_TIER[g]||0;if(!t||SONGS[id].custo
  const prev=p.cpTier[id]||0;if(t<=prev)return `<div class="coupon" style="opacity:.85;background:#f6efe2;border-style:dashed">🎟️ 이 곡은 이미 ${['','A','S','S+'][prev]}등급 쿠폰을 받았어요. ${prev<3?'더 높은 등급에 도전하면 새 쿠폰!':'최고 등급 쿠폰까지 다 모았어요!'}</div>`;
  p.cpTier[id]=t;const c=cpPrize(t,s),d=new Date();p.coupons.push({id,g,e:c.e,n:c.n,song:SONGS[id].title,date:(d.getMonth()+1)+'/'+d.getDate(),used:false});
  return `<div class="coupon">${c.e} ${c.n} 획득! <span style="font-size:13px">(${g}등급)</span><small>아빠·엄마에게 이 화면을 보여주세요! 지도 아래 쿠폰함에도 들어갔어요.</small></div>`;}
-function concertResult(st,sp){const id=LS.id,s=ST(id),acc=accOf(st),p=P(),cc=courseOf(id),mb=cc?mastery(cc):null;
+function concertResult(st,sp){const id=LS.id,s=ST(id),acc=accOf(st),p=P(),cc=courseOf(id),mb=cc?mastery(cc):null,sn=cc?ST(cc).season:0,sb=sn?seasonProg(sn):null;
  const T=D().stars;let stars=acc>=T[0]?3:acc>=T[1]?2:acc>=T[2]?1:0;if(sp<1)stars=Math.min(2,stars);
  const prev=p.stars[id]||0,first=prev===0&&stars>0;p.stars[id]=Math.max(prev,stars);p.best[id]=Math.max(p.best[id]||0,Math.round(acc*100));
  const al=p.album[id];if(!al||stars>al.stars||(stars===al.stars&&acc*100>al.acc))p.album[id]={stars,acc:Math.round(acc*100),date:dayKey(),venue:s.venue};
  let extra='';if(stars>0&&CCARDS[id]&&!p.cards[id]){p.cards[id]=dayKey();extra+=`<div class="coupon" style="border-color:#9fd0ff;background:linear-gradient(135deg,#e8f6ff,#fff6dc)">📚 ${MT(id).name} 카드 획득!<small>도감에서 볼 수 있어요</small></div>`;}
  const sc=scoreResult(id,st,sp);extra=sc.html+extra+couponFor(id,s,sc.g,sp);
  if(cc){const ma=mastery(cc),nx=STAGES[STAGES.findIndex(x=>x.id===cc)+1];
-  if(ma.done>=ma.n&&mb.done<mb.n)extra+=`<div class="coupon" style="background:linear-gradient(135deg,#e8ffe8,#fff6dc);border-color:#8ad08a">🎓 ${MT(cc).name} 코스 완료!${nx?`<small>${MT(nx.id).name} 선생님이 열렸어요!</small>`:''}</div>`;
+  const sa=seasonProg(sn);
+  if(sa.clear&&!sb.clear){extra+=`<div class="coupon" style="background:linear-gradient(135deg,#ffe8f4,#fff6dc);border-color:#ff9ad0">🎉 ${SEASON_NAME[sn]} 클리어!<small>${SEASON_NAME[sn+1]?SEASON_NAME[sn+1]+'가 열렸어요! 지도에서 새 선생님들을 만나보세요.':'모든 시즌을 끝냈어요! 진짜 마스터 피아니스트!'}</small></div>`;setTimeout(()=>{fanfare(true);confetti(90);},600);}
+  else if(ma.done>=ma.n&&mb.done<mb.n)extra+=`<div class="coupon" style="background:linear-gradient(135deg,#e8ffe8,#fff6dc);border-color:#8ad08a">🎓 ${MT(cc).name} 코스 완료!<small>${SEASON_NAME[sn]} 코스 ${sa.cleared}/${sa.courses}개 완료${SEASON_NAME[sn+1]?' · 모두 마치면 '+SEASON_NAME[sn+1]+' 열림':''}</small></div>`;
   else if(ma.stars>mb.stars)extra+=`<div class="coupon" style="background:linear-gradient(135deg,#fff3c0,#fff6dc)">${'⭐'.repeat(ma.stars)} ${MT(cc).name} 마스터 별 ${ma.stars}개!</div>`;
   else if(ma.done<ma.n&&(p.stars[id]||0)>=1)extra+=`<div style="text-align:center;font-weight:800;color:#7a5a2a;margin:6px 0">🎓 ${MT(cc).name} 코스 ${ma.done}/${ma.n}곡 통과</div>`;}
  logRun(id,acc);track('concert');track('gradeA',sp<1?0:acc);if(SONGS[id].lib)track('libplay');save();
@@ -1796,7 +1814,7 @@ const GUIDE=[
   <li><b>빠르기</b>를 "아주 느리게"로 바꿔요.</li>
   <li>연주회에서 <b>🎀 왼손은 선생님이</b>를 고르면 오른손만 치면 돼요.</li></ul>`},
  {pic:'⭐🎟️',t:'별과 쿠폰',b:`<ul><li>연주회 정확도에 따라 <b>별 1~3개</b>를 받아요.</li>
-  <li>지도의 선생님 카드를 누르면 <b>작곡가 코스</b>가 열려요. 코스의 <b>모든 곡</b>을 통과(별 1개 이상)해야 다음 선생님이 열려요.</li>
+  <li>지도의 선생님 카드를 누르면 <b>작곡가 코스</b>가 열려요. 코스의 곡을 연주회에서 <b>별 1개 이상</b> 받으면 통과! 시즌 안의 선생님들은 순서 없이 자유롭게 고르고, 그 시즌의 <b>모든 코스</b>를 마치면 다음 시즌이 열려요.</li>
   <li>카드의 별은 <b>마스터 별</b>이에요: 모두 통과 ★ · 모두 A등급 이상 ★★ · 모두 S등급 이상 ★★★</li>
   <li>진짜 쿠폰은 <b>🔥 어려움</b> 난이도에서 <b>양손·원래 빠르기</b>로 연주회를 열어야 받을 수 있어요.</li>
   <li>등급에 따라 쿠폰이 달라요: <b>A</b> 🍬 사탕 · <b>S</b> 맛있는 간식(선생님마다 달라요) · <b>S+</b> 🌟 소원 쿠폰</li>
